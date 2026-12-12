@@ -68,7 +68,12 @@ class Shop(BaseModel):
     price: int
     count: int
     
-
+class BuyReq(BaseModel):
+    token: str
+    item_id: int
+    quantity: int = 1
+    price: int = 0 
+    
 def seed_locations():
     db = SessionLocal()
     try:
@@ -194,6 +199,7 @@ def get_state(token: str, db: Session = Depends(get_db)):
             "level": char.character_level,
             "exp": char.character_exp or 0,
             "exp_to_next": exp_to_next(char.character_level),
+            "gold": char.character_gold or 0, 
             "location": user.location.location_name if user.location else "Таверна",
             "inventory": [
                 {"id": inv.item.item_id, "name": inv.item.item_name, "count": inv.quantity}
@@ -230,7 +236,7 @@ def get_shop(token: str, db: Session = Depends(get_db)):
     return {"items": [s.dict() for s in shop]}
 
 @app.post("/shop/buy")
-def buy_item(data: ItemReq, db: Session = Depends(get_db)):
+def buy_item(data: BuyReq, db: Session = Depends(get_db)):
     user = get_current_user(data.token, db)
     char = user.character
     if char is None:
@@ -240,15 +246,14 @@ def buy_item(data: ItemReq, db: Session = Depends(get_db)):
     if not item:
         raise HTTPException(status_code=404, detail="Предмет не найден")
 
-    price = data.price or 0
-    if price <= 0:
+    total = data.price * max(1, data.quantity)
+    if total <= 0:
         raise HTTPException(status_code=400, detail="Некорректная цена")
-
-    if char.character_gold < price:
+    if char.character_gold < total:
         raise HTTPException(status_code=400, detail="Недостаточно золота")
 
-    char.character_gold -= price
-    add_item(user, data.item_id, 1, db)
+    char.character_gold -= total
+    add_item(user, data.item_id, data.quantity, db)
     db.commit()
     return {"status": "ok", "message": f"Куплено: {item.item_name}", "gold": char.character_gold}
 

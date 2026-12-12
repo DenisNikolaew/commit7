@@ -70,7 +70,7 @@ def game_screen():
     shown_logs = []
     current_state = {}
     combat_state = {"enemy_key": None, "enemy_hp": 0}
-
+    
     def append_log(text, tag=None):
         log_text.config(state=tk.NORMAL)
         log_text.insert(tk.END, text + "\n", tag)
