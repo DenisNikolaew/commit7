@@ -95,14 +95,14 @@ def seed_locations():
 def seed_items():
     db = SessionLocal()
     try:
-        items = [
-            "Зелье здоровья",
-            "Священная граната",
-            "Эликсир силы",
+        items_data = [
+            {"name": "Зелье здоровья", "price": 50},
+            {"name": "Священная граната", "price": 150},
+            {"name": "Эликсир силы", "price": 200},
         ]
-        for name in items:
-            if not db.query(Item).filter(Item.item_name == name).first():
-                db.add(Item(item_name=name, item_quantity=1))
+        for data in items_data:
+            if not db.query(Item).filter(Item.item_name == data["name"]).first():
+                db.add(Item(item_name=data["name"], item_quantity=1, price=data["price"]))
         db.commit()
     finally:
         db.close()
@@ -220,20 +220,22 @@ def get_state(token: str, db: Session = Depends(get_db)):
 def get_shop(token: str, db: Session = Depends(get_db)):
     user = get_current_user(token, db)
     items = db.query(Item).all()
+    
     if not items:
         return {"items": []}
-    
-    sample = random.sample(items, k=min(random.randint(3,5), len(items)))
-    shop = [
-        Shop(
-            item_id=it.item_id,
-            name = it.item_name,
-            price=random.randint(30, 120),
-            count = random.randint(1,5)
-        )
-        for it in sample
-    ]
-    return {"items": [s.dict() for s in shop]}
+
+    sample_size = min(random.randint(3, 5), len(items))
+    sample = random.sample(items, k=sample_size)
+
+    shop_list = []
+    for it in sample:
+        shop_list.append({
+            "item_id": it.item_id,
+            "name": it.item_name,
+            "price": it.price,
+            "count": random.randint(1, 5)
+        })
+    return {"items": shop_list}
 
 @app.post("/shop/buy")
 def buy_item(data: BuyReq, db: Session = Depends(get_db)):
@@ -246,7 +248,7 @@ def buy_item(data: BuyReq, db: Session = Depends(get_db)):
     if not item:
         raise HTTPException(status_code=404, detail="Предмет не найден")
 
-    total = data.price * max(1, data.quantity)
+    total = item.price * max(1, data.quantity)
     if total <= 0:
         raise HTTPException(status_code=400, detail="Некорректная цена")
     if char.character_gold < total:

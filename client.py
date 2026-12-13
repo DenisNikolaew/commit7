@@ -266,7 +266,6 @@ def game_screen():
                     if exp is not None and exp_next is not None:
                         exp_label.config(text=f"EXP: {exp} / {exp_next}")
 
-                    # Обновляем золото игрока сразу из ответа боя
                     gold = data.get("gold")
                     if gold is not None:
                         current_state.setdefault("player", {})["gold"] = gold
@@ -471,10 +470,10 @@ def game_screen():
                 tk.Button(
                     row,
                     text="Купить",
-                    command=lambda iid=it["item_id"], pr=it["price"]: buy_one(iid, pr),
+                    command=lambda iid=it["item_id"]: buy_one(iid),
                 ).pack(side=tk.RIGHT)
 
-        def buy_one(item_id, price):
+        def buy_one(item_id):
             try:
                 resp = requests.post(
                     f"{BASE_URL}/shop/buy",

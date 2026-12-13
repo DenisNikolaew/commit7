@@ -52,6 +52,7 @@ class Item(Base):
     __tablename__ = "items"
     item_id = Column(Integer, primary_key=True, index=True)
     item_name = Column(String(50))
+    price = Column(Integer, default=50)
     item_quantity = Column(Integer)
     max_stack = Column(Integer, default=10)
 
